@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Xadrez Medieval - Echo Show</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script> 
+  <script src="https://cdn.html.games.alexa.a2z/alexa-html/latest/alexa-html.js"></script>
 <style>
 :root { --bg-tema: radial-gradient(circle, #3b2618, #1a0f0a); --casa-clara: #e3c699; --casa-escura: #8b5a2b; --destaque: rgba(255, 215, 0, 0.55); --texto-ouro: #f4d03f; }
 * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Georgia', serif; user-select: none; }
@@ -209,9 +210,46 @@ function verificarFimDeJogo() {
   } else document.getElementById('status').innerHTML = txt + ' (Partida Amistosa Local)';
   return true;
 }
+let alexaClient = null;
+if (typeof Alexa !== 'undefined') {
+  Alexa.create({ version: '1.1' }).then((args) => {
+    alexaClient = args.alexa;
+    alexaClient.skill.onMessage((message) => {
+      if (message && message.acao === 'mover') {
+        executarJogadaPorVoz(message.peca, message.origem, message.destino);
+      }
+    });
+  }).catch(() => {});
+}
 
+function executarJogadaPorVoz(pecaFalada, origemFalada, destinoFalado) {
+  if (!partidaAtiva || game.game_over()) return;
+  const modo = document.getElementById('modo-jogo').value;
+  if (modo !== 'local' && game.turn() === 'b') return;
+
+  const destino = (destinoFalado || '').toLowerCase().replace(/\s+/g, '');
+  const origem = (origemFalada || '').toLowerCase().replace(/\s+/g, '');
+  const mapaPecas = { 'peao': 'p', 'peão': 'p', 'cavalo': 'n', 'bispo': 'b', 'torre': 'r', 'rainha': 'q', 'dama': 'q', 'rei': 'k' };
+
+  let lanceFeito = null;
+  const lancesLegais = game.moves({ verbose: true });
+
+  if (origem && destino) {
+    lanceFeito = game.move({ from: origem, to: destino, promotion: 'q' });
+  } else if (destino) {
+    const tipo = pecaFalada ? mapaPecas[pecaFalada.toLowerCase()] : null;
+    const candidatos = lancesLegais.filter(m => m.to === destino && (!tipo || m.piece === tipo));
+    if (candidatos.length > 0) lanceFeito = game.move(candidatos[0]);
+  }
+
+  if (lanceFeito) {
+    casaSelecionada = null; movimentosValidos = []; desenharTabuleiro();
+    if (!verificarFimDeJogo() && modo !== 'local') setTimeout(jogadaIA, 350);
+  } else {
+    document.getElementById('status').innerHTML = 'Jogada por voz inválida: <b>' + (pecaFalada || '') + ' ' + destino + '</b>.';
+  }
+}
 atualizarPainelRating(); desenharTabuleiro();
 </script>
 </body>
 </html>
-const game = new Ch
