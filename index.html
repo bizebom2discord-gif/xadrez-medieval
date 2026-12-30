@@ -70,7 +70,6 @@ button:hover, button:active { background: #6b4423; }
 <div id="status">Escolha o modo e toque em "Iniciar Nova Batalha".</div>
 </div>
 <script>
-<script>
 const game = new Chess();
 let casaSelecionada = null, movimentosValidos = [], ratingOponenteAtual = 1500, nomeOponenteAtual = "Templário", partidaAtiva = false;
 let jogador = JSON.parse(localStorage.getItem('xadrez_medieval_user')) || { rating: 1500, partidas: 0 };
