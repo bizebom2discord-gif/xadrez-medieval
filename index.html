@@ -70,6 +70,7 @@ button:hover, button:active { background: #6b4423; }
 <div id="status">Escolha o modo e toque em "Iniciar Nova Batalha".</div>
 </div>
 <script>
+<script>
 const game = new Chess();
 let casaSelecionada = null, movimentosValidos = [], ratingOponenteAtual = 1500, nomeOponenteAtual = "Templário", partidaAtiva = false;
 let jogador = JSON.parse(localStorage.getItem('xadrez_medieval_user')) || { rating: 1500, partidas: 0 };
@@ -78,12 +79,15 @@ const PECAS_MAP = {
   runico:   { p:'♟', r:'♜', n:'♞', b:'♝', q:'♛', k:'♚', P:'♟', R:'♜', N:'♞', B:'♝', Q:'♛', K:'♚' }
 };
 const VALORES_PECAS = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+
 function atualizarPainelRating() {
   document.getElementById('rating-valor').innerText = Math.round(jogador.rating);
   const rest = Math.max(0, 5 - jogador.partidas);
-  document.getElementById('calibracao-info').innerText = rest > 0 ? Calibração IA: ${jogador.partidas}/5 partidas (Variação Alta) : Rating Estabilizado (Partidas: ${jogador.partidas});
+  document.getElementById('calibracao-info').innerText = rest > 0 ? 'Calibração IA: ' + jogador.partidas + '/5 partidas (Variação Alta)' : 'Rating Estabilizado (Partidas: ' + jogador.partidas + ')';
 }
+
 function mudarAmbiente() { document.body.className = document.getElementById('ambiente').value; }
+
 function calcularVariacaoRating(rJog, rOpo, res, part) {
   const exp = 1 / (1 + Math.pow(10, (rOpo - rJog) / 400));
   if (part < 5) {
@@ -93,6 +97,7 @@ function calcularVariacaoRating(rJog, rOpo, res, part) {
   }
   return Math.round(40 * (res - exp));
 }
+
 function iniciarPartida() {
   game.reset(); casaSelecionada = null; movimentosValidos = []; partidaAtiva = true;
   const modo = document.getElementById('modo-jogo').value;
@@ -103,16 +108,17 @@ function iniciarPartida() {
   } else if (modo === 'online') {
     ratingOponenteAtual = Math.max(300, Math.round(jogador.rating + (Math.floor(Math.random() * 201) - 100)));
     const nomes = ["Sir Gawain", "Lorde Cedric", "Barão Vane", "Dama Isolde", "Cavaleiro Negro"];
-    nomeOponenteAtual = ${nomes[Math.floor(Math.random() * nomes.length)]} (${ratingOponenteAtual});
+    nomeOponenteAtual = nomes[Math.floor(Math.random() * nomes.length)] + ' (' + ratingOponenteAtual + ')';
   } else {
     ratingOponenteAtual = jogador.rating;
     nomeOponenteAtual = "Amigo (Peças Pretas)";
   }
   const pW = calcularVariacaoRating(jogador.rating, ratingOponenteAtual, 1, jogador.partidas);
   const pL = calcularVariacaoRating(jogador.rating, ratingOponenteAtual, 0, jogador.partidas);
-  document.getElementById('status').innerHTML = Oponente: <b>${nomeOponenteAtual}</b><br>Análise IA: Vitória <b>+${pW}</b> | Derrota <b>${pL}</b>;
+  document.getElementById('status').innerHTML = 'Oponente: <b>' + nomeOponenteAtual + '</b><br>Análise IA: Vitória <b>+' + pW + '</b> | Derrota <b>' + pL + '</b>';
   desenharTabuleiro();
 }
+
 function desenharTabuleiro() {
   const tab = document.getElementById('tabuleiro'); tab.innerHTML = '';
   const board = game.board(), estilo = document.getElementById('estilo-pecas').value;
@@ -120,7 +126,7 @@ function desenharTabuleiro() {
     for (let c = 0; c < 8; c++) {
       const coord = String.fromCharCode(97 + c) + (8 - l);
       const div = document.createElement('div');
-      div.className = casa ${(l + c) % 2 === 0 ? 'clara' : 'escura'};
+      div.className = 'casa ' + ((l + c) % 2 === 0 ? 'clara' : 'escura');
       if (casaSelecionada === coord) div.classList.add('selecionada');
       if (movimentosValidos.includes(coord)) div.classList.add('possivel');
       const peca = board[l][c];
@@ -130,6 +136,7 @@ function desenharTabuleiro() {
     }
   }
 }
+
 function clicarCasa(coord) {
   if (!partidaAtiva || game.game_over()) return;
   const modo = document.getElementById('modo-jogo').value;
@@ -149,11 +156,13 @@ function clicarCasa(coord) {
   } else { casaSelecionada = null; movimentosValidos = []; }
   desenharTabuleiro();
 }
+
 function avaliarTabuleiro() {
   let total = 0; const board = game.board();
   for (let l = 0; l < 8; l++) for (let c = 0; c < 8; c++) { const p = board[l][c]; if (p) total += p.color === 'w' ? VALORES_PECAS[p.type] : -VALORES_PECAS[p.type]; }
   return total;
 }
+
 function minimax(prof, alpha, beta, max) {
   if (prof === 0 || game.game_over()) return avaliarTabuleiro();
   const moves = game.moves();
@@ -167,6 +176,7 @@ function minimax(prof, alpha, beta, max) {
     return minEval;
   }
 }
+
 function jogadaIA() {
   const moves = game.moves(); if (!moves.length) return;
   let prof = 1, erro = 0;
@@ -182,6 +192,7 @@ function jogadaIA() {
   }
   game.move(melhor); desenharTabuleiro(); verificarFimDeJogo();
 }
+
 function verificarFimDeJogo() {
   if (!game.game_over()) return false;
   partidaAtiva = false;
@@ -195,11 +206,13 @@ function verificarFimDeJogo() {
     const delta = calcularVariacaoRating(jogador.rating, ratingOponenteAtual, res, jogador.partidas);
     jogador.rating = Math.max(100, jogador.rating + delta); jogador.partidas += 1;
     localStorage.setItem('xadrez_medieval_user', JSON.stringify(jogador)); atualizarPainelRating();
-    document.getElementById('status').innerHTML = ${txt}<br>Rating: <b>${delta >= 0 ? '+' + delta : delta} pontos</b>;
-  } else document.getElementById('status').innerHTML = ${txt} (Partida Amistosa Local);
+    document.getElementById('status').innerHTML = txt + '<br>Rating: <b>' + (delta >= 0 ? '+' + delta : delta) + ' pontos</b>';
+  } else document.getElementById('status').innerHTML = txt + ' (Partida Amistosa Local)';
   return true;
 }
+
 atualizarPainelRating(); desenharTabuleiro();
 </script>
 </body>
 </html>
+const game = new Ch
